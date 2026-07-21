@@ -1,0 +1,20 @@
+includes:
+    - vendor/larastan/larastan/extension.neon
+
+parameters:
+    paths:
+        - src
+        - database
+
+    level: max
+
+    tmpDir: build/phpstan
+
+    checkMissingIterableValueType: true
+    checkGenericClassInNonGenericObjectType: true
+    treatPhpDocTypesAsCertain: false
+
+    ignoreErrors: []
+
+    excludePaths:
+        - src/**/*.blade.php
