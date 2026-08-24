@@ -17,8 +17,6 @@ return new class extends Migration
                 ->constrained('announcements')
                 ->cascadeOnDelete();
 
-            // cascadeOnDelete: read receipts are personal tracking data and
-            // are removed automatically when the owning user is deleted.
             $table->foreignId('user_id')
                 ->nullable()
                 ->constrained('users')

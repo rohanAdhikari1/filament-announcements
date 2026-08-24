@@ -6,7 +6,6 @@ namespace Rohanadhikari\FilamentAnnouncements\Pipeline\Pipes;
 
 use Closure;
 use Rohanadhikari\FilamentAnnouncements\Contracts\AudienceResolverContract;
-use Rohanadhikari\FilamentAnnouncements\Data\AudienceRuleData;
 use Rohanadhikari\FilamentAnnouncements\Models\Announcement;
 use Rohanadhikari\FilamentAnnouncements\Pipeline\RenderContext;
 
@@ -19,18 +18,11 @@ final class FilterByAudience
     public function handle(RenderContext $context, Closure $next): RenderContext
     {
         $context->candidates = $context->candidates
-            ->filter(function (Announcement $announcement) use ($context): bool {
-                $rules = $announcement->targets->map(
-                    fn ($target): AudienceRuleData => new AudienceRuleData(
-                        targetType: $target->target_type,
-                        targetValue: $target->target_value,
-                        targetId: $target->target_id,
-                        isExclusion: $target->is_exclusion,
-                    ),
-                );
-
-                return $this->audienceResolver->resolve($rules, $context->recipient, $context->context);
-            })
+            ->filter(fn (Announcement $announcement): bool => $this->audienceResolver->resolve(
+                $announcement->audienceRules(),
+                $context->recipient,
+                $context->context,
+            ))
             ->values();
 
         return $next($context);

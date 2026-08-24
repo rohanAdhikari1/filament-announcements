@@ -10,22 +10,12 @@ use Illuminate\Notifications\Messages\MailMessage;
 use Illuminate\Notifications\Notification;
 use Rohanadhikari\FilamentAnnouncements\Models\Announcement;
 
-/**
- * One shared Notification class rather than one per channel — each of our
- * Channel implementations constructs it scoped to exactly the one
- * Laravel notification channel it needs (via $viaChannels), so a
- * "Database" send never accidentally also fires an email.
- */
 final class AnnouncementNotification extends Notification implements ShouldQueue
 {
     use Queueable;
 
-    /**
-     * @param  array<int, string>  $viaChannels
-     */
     public function __construct(
         public readonly Announcement $announcement,
-        private readonly array $viaChannels,
     ) {}
 
     /**
@@ -33,12 +23,12 @@ final class AnnouncementNotification extends Notification implements ShouldQueue
      */
     public function via(mixed $notifiable): array
     {
-        return $this->viaChannels;
+        return ['mail'];
     }
 
     public function toMail(mixed $notifiable): MailMessage
     {
-        $mail = (new MailMessage())
+        $mail = (new MailMessage)
             ->subject($this->announcement->title)
             ->line($this->announcement->description ?? $this->announcement->title);
 
@@ -51,27 +41,5 @@ final class AnnouncementNotification extends Notification implements ShouldQueue
         }
 
         return $mail;
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toDatabase(mixed $notifiable): array
-    {
-        return $this->toArray($notifiable);
-    }
-
-    /**
-     * @return array<string, mixed>
-     */
-    public function toArray(mixed $notifiable): array
-    {
-        return [
-            'announcement_id' => $this->announcement->id,
-            'title' => $this->announcement->title,
-            'description' => $this->announcement->description,
-            'type' => $this->announcement->type->value,
-            'priority' => $this->announcement->priority->value,
-        ];
     }
 }

@@ -21,10 +21,6 @@ return new class extends Migration
 
             $table->string('type')->index();
             $table->string('priority')->index();
-
-            // Denormalized numeric weight resolved from the priority enum
-            // at write-time, so priority ordering never needs a CASE
-            // expression on the hot read path.
             $table->unsignedTinyInteger('priority_weight')->default(0);
 
             $table->string('status')->index();
@@ -48,11 +44,15 @@ return new class extends Migration
 
             $table->string('panel_id')->nullable();
 
-            // Deliberately not nullableMorphs(): its auto-generated index
-            // would only duplicate the leftmost prefix of the composite
-            // unique index defined below.
             $table->string('tenant_type')->nullable();
             $table->unsignedBigInteger('tenant_id')->nullable();
+
+            $table->string('theme')->nullable()->after('driver');
+            $table->string('layout')->nullable()->after('theme');
+            $table->string('animation')->nullable()->after('layout');
+            $table->string('position')->nullable()->after('animation');
+            $table->string('version')->nullable()->after('min_version');
+            $table->index('version');
 
             $table->foreignId('created_by')
                 ->nullable()
@@ -70,6 +70,7 @@ return new class extends Migration
                 ->nullOnDelete();
 
             $table->json('meta')->nullable();
+            $table->json('audience')->nullable();
 
             $table->timestamps();
             $table->softDeletes();

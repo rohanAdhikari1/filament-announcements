@@ -8,7 +8,6 @@ use Rohanadhikari\FilamentAnnouncements\Contracts\DisplayDriverContract;
 use Rohanadhikari\FilamentAnnouncements\Drivers\Concerns\RendersAnnouncement;
 use Rohanadhikari\FilamentAnnouncements\Enums\Driver;
 use Rohanadhikari\FilamentAnnouncements\Enums\Theme;
-use Rohanadhikari\FilamentAnnouncements\Livewire\AnnouncementBanner;
 
 final class BannerDriver implements DisplayDriverContract
 {
@@ -26,7 +25,11 @@ final class BannerDriver implements DisplayDriverContract
 
     public function component(): ?string
     {
-        return AnnouncementBanner::class;
+        // A Livewire 4 multi-file component tag name, not a PHP
+        // class-string — resources/views/livewire/announcement-positioned/
+        // has no autoloadable class (see
+        // FilamentAnnouncementsServiceProvider::registerLivewireComponents()).
+        return 'filament-announcements::announcement-positioned';
     }
 
     public function supportsMultiple(): bool

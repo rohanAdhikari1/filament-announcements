@@ -11,15 +11,6 @@ use Illuminate\Contracts\Broadcasting\ShouldBroadcastNow;
 use Illuminate\Database\Eloquent\Model;
 use Rohanadhikari\FilamentAnnouncements\Models\Announcement;
 
-/**
- * A dedicated broadcastable event rather than piggybacking on Laravel's
- * generic notification "broadcast" channel — that updates client-side
- * notification state, whereas this is meant for pushing a live
- * announcement into an already-open session (e.g. surfacing a Critical
- * announcement as a Toast without the recipient refreshing the page).
- * ShouldBroadcastNow (not ShouldBroadcast) since the whole point is
- * immediacy, not queued delivery.
- */
 final class AnnouncementBroadcast implements ShouldBroadcastNow
 {
     use InteractsWithSockets;

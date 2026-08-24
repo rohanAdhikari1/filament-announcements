@@ -4,23 +4,23 @@
             {{ __('filament-announcements::filament-announcements.dashboard_card.heading') }}
         </x-slot>
 
-        <div class="space-y-3">
+        <div class="fi-filament-announcements-dashboard-card__list">
             @forelse ($announcements as $announcement)
                 @php($theme = $themes[$announcement->id])
 
-                <div class="rounded-lg border p-3 {{ $theme->containerClasses }}">
-                    <p class="text-sm font-semibold {{ $theme->textClasses }}">
+                <div class="fi-filament-announcements-dashboard-card__item {{ $theme->containerClasses }}">
+                    <p class="fi-filament-announcements-dashboard-card__title {{ $theme->textClasses }}">
                         {{ $announcement->title }}
                     </p>
 
                     @if ($announcement->description)
-                        <p class="mt-1 text-xs {{ $theme->textClasses }} opacity-80">
+                        <p class="fi-filament-announcements-dashboard-card__description {{ $theme->textClasses }}">
                             {{ $announcement->description }}
                         </p>
                     @endif
                 </div>
             @empty
-                <p class="py-4 text-center text-sm opacity-60">
+                <p class="fi-filament-announcements-dashboard-card__empty">
                     {{ __('filament-announcements::filament-announcements.dashboard_card.empty') }}
                 </p>
             @endforelse

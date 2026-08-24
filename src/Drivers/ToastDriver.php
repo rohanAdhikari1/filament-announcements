@@ -8,7 +8,6 @@ use Rohanadhikari\FilamentAnnouncements\Contracts\DisplayDriverContract;
 use Rohanadhikari\FilamentAnnouncements\Drivers\Concerns\RendersAnnouncement;
 use Rohanadhikari\FilamentAnnouncements\Enums\Driver;
 use Rohanadhikari\FilamentAnnouncements\Enums\Theme;
-use Rohanadhikari\FilamentAnnouncements\Livewire\AnnouncementToast;
 
 final class ToastDriver implements DisplayDriverContract
 {
@@ -26,7 +25,8 @@ final class ToastDriver implements DisplayDriverContract
 
     public function component(): ?string
     {
-        return AnnouncementToast::class;
+        // A Livewire 4 multi-file component tag name — see BannerDriver.
+        return 'filament-announcements::announcement-toast';
     }
 
     public function supportsMultiple(): bool

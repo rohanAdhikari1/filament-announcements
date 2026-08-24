@@ -39,6 +39,25 @@ class AnnouncementInfolist
                             ->badge(),
                         TextEntry::make('driver')
                             ->badge(),
+                        TextEntry::make('version')
+                            ->placeholder('—'),
+                    ])
+                    ->columns(4),
+
+                Section::make('Presentation')
+                    ->schema([
+                        TextEntry::make('theme')
+                            ->badge()
+                            ->placeholder('Driver default'),
+                        TextEntry::make('layout')
+                            ->badge()
+                            ->placeholder('Driver default'),
+                        TextEntry::make('animation')
+                            ->badge()
+                            ->placeholder('Driver default'),
+                        TextEntry::make('position')
+                            ->badge()
+                            ->placeholder('Driver default'),
                     ])
                     ->columns(4),
 
@@ -88,9 +107,9 @@ class AnnouncementInfolist
                             ->counts('dismissals')
                             ->badge()
                             ->color('gray'),
-                        TextEntry::make('targets_count')
+                        TextEntry::make('audience')
                             ->label('Audience rules')
-                            ->counts('targets')
+                            ->state(fn ($record): int => count($record->audience ?? []))
                             ->badge(),
                         TextEntry::make('actions_count')
                             ->label('Actions')

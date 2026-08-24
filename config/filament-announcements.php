@@ -23,6 +23,30 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Assets
+    |--------------------------------------------------------------------------
+    |
+    | This package ships one prebuilt, dependency-free CSS file
+    | (resources/dist/filament-announcements.css — plain CSS, no
+    | Tailwind @apply/build step, so it works regardless of whether your
+    | app's Tailwind config scans this package's vendor blade files).
+    |
+    | With `auto_css` true (the default), it's registered via
+    | FilamentAsset and auto-injected into every panel this plugin is
+    | on — nothing else to do. Set it false if you'd rather @import the
+    | same file into your own custom panel theme.css instead (avoids
+    | loading it twice). Either way, run `php artisan filament:assets`
+    | after installing/upgrading so Filament copies the file into
+    | public/.
+    |
+    */
+
+    'assets' => [
+        'auto_css' => true,
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
     | Cache
     |--------------------------------------------------------------------------
     |
@@ -169,6 +193,84 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Render Positions
+    |--------------------------------------------------------------------------
+    |
+    | Additional/overriding render-position bindings, keyed by position
+    | key (a class-string resolved through the container, or a Closure
+    | returning a RenderPositionContract), resolved through
+    | RenderPositionManager — the same "class, like middleware" pattern
+    | as `drivers`/`themes`/`audience.strategies` above. Register a
+    | brand-new zone this way, or override a built-in key (top_of_page,
+    | top_of_content, content_footer, page_footer, navbar_header,
+    | navbar_footer, sidebar, overlay) to relocate it to a different
+    | Filament\View\PanelsRenderHook.
+    |
+    */
+
+    'render_positions' => [
+        //
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Banner-family Positions
+    |--------------------------------------------------------------------------
+    |
+    | Which of the 6 "ambient content" zones AnnouncementsPlugin::boot()
+    | mounts a render hook for, keyed by RenderPositionManager key. Only
+    | declare the keys you want to disable (set to false); anything left
+    | out defaults to enabled.
+    |
+    | 'positions' => [
+    |     'content_footer' => false,
+    | ],
+    |
+    */
+
+    'positions' => [
+        //
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Changelog / "What's New"
+    |--------------------------------------------------------------------------
+    |
+    | This package never renders changelog/release-note content itself —
+    | the topbar "What's New" bell is a plain link to `url` (your own
+    | changelog page, docs site, etc.), badged with the count of visible
+    | announcements whose `type` is one of `types` below that this
+    | recipient hasn't read yet. Leave `url` null to hide the bell
+    | entirely.
+    |
+    */
+
+    'changelog' => [
+        'url' => null,
+        'types' => ['changelog', 'release_notes'],
+    ],
+
+    /*
+    |--------------------------------------------------------------------------
+    | Dismiss Bypass
+    |--------------------------------------------------------------------------
+    |
+    | The sole escape hatch for a non-dismissible announcement: a shared
+    | secret passed as a query parameter (?{dismiss_bypass_param}=...).
+    | Disabled by default — leave `dismiss_bypass_secret` null/empty and
+    | no value will ever satisfy DismissBypass::isActive(). Set it via
+    | FILAMENT_ANNOUNCEMENTS_BYPASS_SECRET to give support/admins a way
+    | to close a strictly non-dismissible announcement that has no
+    | configured action.
+    |
+    */
+
+    'dismiss_bypass_secret' => env('FILAMENT_ANNOUNCEMENTS_BYPASS_SECRET'),
+    'dismiss_bypass_param' => 'fa_bypass',
+
+    /*
+    |--------------------------------------------------------------------------
     | Render Pipeline
     |--------------------------------------------------------------------------
     |
@@ -210,27 +312,6 @@ return [
 
     'actions' => [
         //
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
-    | Channels
-    |--------------------------------------------------------------------------
-    |
-    | Additional delivery channel bindings, keyed by channel name, resolved
-    | through the ChannelManager.
-    |
-    */
-
-    'channels' => [
-        // Additional/overriding channel bindings, keyed by channel name
-        // (a class-string resolved through the container, or a Closure),
-        // resolved through the ChannelManager.
-        'register' => [
-            //
-        ],
-        'slack_webhook_url' => env('FILAMENT_ANNOUNCEMENTS_SLACK_WEBHOOK_URL'),
-        'webhook_url' => env('FILAMENT_ANNOUNCEMENTS_WEBHOOK_URL'),
     ],
 
     /*

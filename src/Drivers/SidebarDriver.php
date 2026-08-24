@@ -8,7 +8,6 @@ use Rohanadhikari\FilamentAnnouncements\Contracts\DisplayDriverContract;
 use Rohanadhikari\FilamentAnnouncements\Drivers\Concerns\RendersAnnouncement;
 use Rohanadhikari\FilamentAnnouncements\Enums\Driver;
 use Rohanadhikari\FilamentAnnouncements\Enums\Theme;
-use Rohanadhikari\FilamentAnnouncements\Livewire\AnnouncementSidebar;
 
 final class SidebarDriver implements DisplayDriverContract
 {
@@ -26,9 +25,8 @@ final class SidebarDriver implements DisplayDriverContract
 
     public function component(): ?string
     {
-        // Its own dedicated component now that one exists — no longer a
-        // forward-reference to AnnouncementFeed borrowed as a stand-in.
-        return AnnouncementSidebar::class;
+        // A Livewire 4 multi-file component tag name — see BannerDriver.
+        return 'filament-announcements::announcement-sidebar';
     }
 
     public function supportsMultiple(): bool

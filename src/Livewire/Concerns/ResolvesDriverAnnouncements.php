@@ -26,12 +26,13 @@ trait ResolvesDriverAnnouncements
     /**
      * @return array{0: Collection<int, Announcement>, 1: array<int, RenderedTheme>}
      */
-    protected function resolveForDriver(Driver $driver, ?int $limit = null): array
+    protected function resolveForDriver(Driver $driver, ?int $limit = null, ?string $position = null): array
     {
         $announcements = app(VisibleAnnouncementsResolver::class)->resolve(
             recipient: auth()->user(),
             context: $this->context(),
             driver: $driver,
+            position: $position,
             excludeDismissed: true,
             limit: $limit,
         );

@@ -2,13 +2,18 @@
 
 declare(strict_types=1);
 
+use App\Models\User;
 use Rohanadhikari\FilamentAnnouncements\Contracts\RenderPipelineContract;
-use Rohanadhikari\FilamentAnnouncements\Enums\{AnnouncementType, Driver, Priority, Status, TargetType};
-use Rohanadhikari\FilamentAnnouncements\Models\{Announcement, AnnouncementTarget};
+use Rohanadhikari\FilamentAnnouncements\Enums\AnnouncementType;
+use Rohanadhikari\FilamentAnnouncements\Enums\Driver;
+use Rohanadhikari\FilamentAnnouncements\Enums\Priority;
+use Rohanadhikari\FilamentAnnouncements\Enums\Status;
+use Rohanadhikari\FilamentAnnouncements\Enums\TargetType;
+use Rohanadhikari\FilamentAnnouncements\Models\Announcement;
 
 it('resolves only announcements visible to a specific recipient', function () {
-    $alice = \App\Models\User::factory()->create();
-    $bob = \App\Models\User::factory()->create();
+    $alice = User::factory()->create();
+    $bob = User::factory()->create();
 
     $open = Announcement::create([
         'type' => AnnouncementType::Announcement, 'priority' => Priority::Medium, 'status' => Status::Published,
@@ -18,9 +23,9 @@ it('resolves only announcements visible to a specific recipient', function () {
     $restricted = Announcement::create([
         'type' => AnnouncementType::Security, 'priority' => Priority::Critical, 'status' => Status::Published,
         'title' => 'Restricted', 'slug' => 'restricted-pipeline', 'driver' => Driver::Toast,
-    ]);
-    AnnouncementTarget::create([
-        'announcement_id' => $restricted->id, 'target_type' => TargetType::User, 'target_id' => $alice->id,
+        'audience' => [
+            ['type' => TargetType::User->value, 'value' => null, 'id' => $alice->id, 'exclude' => false],
+        ],
     ]);
 
     $pipeline = app(RenderPipelineContract::class);

@@ -8,7 +8,6 @@ use Rohanadhikari\FilamentAnnouncements\Contracts\DisplayDriverContract;
 use Rohanadhikari\FilamentAnnouncements\Drivers\Concerns\RendersAnnouncement;
 use Rohanadhikari\FilamentAnnouncements\Enums\Driver;
 use Rohanadhikari\FilamentAnnouncements\Enums\Theme;
-use Rohanadhikari\FilamentAnnouncements\Livewire\AnnouncementFloatingCard;
 
 final class FloatingCardDriver implements DisplayDriverContract
 {
@@ -26,9 +25,9 @@ final class FloatingCardDriver implements DisplayDriverContract
 
     public function component(): ?string
     {
-        // Its own dedicated component now that one exists — persistent
-        // rather than auto-dismissing, unlike AnnouncementToast.
-        return AnnouncementFloatingCard::class;
+        // A Livewire 4 multi-file component tag name — see BannerDriver.
+        // Persistent rather than auto-dismissing, unlike the Toast driver.
+        return 'filament-announcements::announcement-floating-card';
     }
 
     public function supportsMultiple(): bool

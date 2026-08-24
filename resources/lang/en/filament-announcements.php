@@ -12,7 +12,7 @@ return [
         'load_more' => 'Load more',
     ],
 
-    'banner' => [
+    'positioned' => [
         'dismiss' => 'Dismiss',
         'confirm' => 'Are you sure?',
     ],
@@ -50,9 +50,25 @@ return [
         'empty' => "You're all caught up.",
     ],
 
+    'notification_bell' => [
+        'toggle' => 'Notifications',
+        'title' => 'Notifications',
+        'mark_all_read' => 'Mark all as read',
+        'empty' => "You're all caught up.",
+    ],
+
+    'whats_new' => [
+        'toggle' => "What's new",
+    ],
+
     'dashboard_card' => [
         'heading' => 'Announcements',
         'empty' => 'No announcements right now.',
+    ],
+
+    'announcement_center' => [
+        'feed_tab' => 'Feed',
+        'timeline_tab' => 'Timeline',
     ],
 
     'statistics' => [

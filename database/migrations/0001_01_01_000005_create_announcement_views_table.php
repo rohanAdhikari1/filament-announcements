@@ -24,9 +24,6 @@ return new class extends Migration
 
             $table->string('session_id')->nullable();
 
-            // Append-only impression log: a user may be recorded here many
-            // times, so there is deliberately no updated_at/soft-delete
-            // overhead on this high-volume table.
             $table->timestamp('viewed_at')->useCurrent();
             $table->ipAddress('ip_address')->nullable();
             $table->string('user_agent', 512)->nullable();

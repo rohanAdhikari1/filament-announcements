@@ -8,7 +8,6 @@ use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Pipeline\Pipeline;
 use Illuminate\Support\Collection;
 use Rohanadhikari\FilamentAnnouncements\Contracts\RenderPipelineContract;
-use Rohanadhikari\FilamentAnnouncements\Data\RenderedAnnouncement;
 use Rohanadhikari\FilamentAnnouncements\Models\Announcement;
 use Rohanadhikari\FilamentAnnouncements\Pipeline\Pipes\ApplyTheme;
 use Rohanadhikari\FilamentAnnouncements\Pipeline\Pipes\FilterByAudience;
@@ -73,7 +72,7 @@ final class AnnouncementRenderPipeline implements RenderPipelineContract
     {
         return Announcement::query()
             ->withinScheduleWindow()
-            ->with(['targets', 'actions'])
+            ->with(['actions'])
             ->orderByDesc('priority_weight')
             ->orderByDesc('publish_at')
             ->get();

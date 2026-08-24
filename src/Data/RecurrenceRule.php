@@ -7,13 +7,6 @@ namespace Rohanadhikari\FilamentAnnouncements\Data;
 use DateTimeImmutable;
 use Rohanadhikari\FilamentAnnouncements\Enums\RecurrenceFrequency;
 
-/**
- * There is deliberately no `announcement_recurrences` table — recurrence
- * configuration is stored inside the existing announcements.meta JSON
- * column (under a "recurrence" key) rather than requiring a schema
- * change, so fromArray()/toArray() exist specifically to round-trip
- * through that column cleanly.
- */
 final readonly class RecurrenceRule
 {
     /**

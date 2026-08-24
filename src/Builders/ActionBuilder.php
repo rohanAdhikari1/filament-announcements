@@ -7,11 +7,6 @@ namespace Rohanadhikari\FilamentAnnouncements\Builders;
 use Rohanadhikari\FilamentAnnouncements\Data\ActionData;
 use Rohanadhikari\FilamentAnnouncements\Enums\ActionType;
 
-/**
- * Immutable fluent sub-builder that accumulates an announcement's actions
- * (buttons). Every method returns a new instance with one more action
- * appended; nothing is ever mutated in place.
- */
 final readonly class ActionBuilder
 {
     /**

@@ -27,11 +27,6 @@ final class AnnouncementView extends Model
 
     protected $table = 'announcement_views';
 
-    /**
-     * This table has no updated_at column (and no need for one — it is an
-     * append-only impression log), so Eloquent's automatic timestamp
-     * management is disabled entirely; viewed_at is set explicitly.
-     */
     public $timestamps = false;
 
     /**

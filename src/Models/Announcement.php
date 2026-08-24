@@ -21,11 +21,14 @@ use Rohanadhikari\FilamentAnnouncements\Concerns\HasSchedule;
 use Rohanadhikari\FilamentAnnouncements\Concerns\HasTracking;
 use Rohanadhikari\FilamentAnnouncements\Concerns\HasUuid;
 use Rohanadhikari\FilamentAnnouncements\Concerns\ReferencesUserModel;
+use Rohanadhikari\FilamentAnnouncements\Enums\Animation;
 use Rohanadhikari\FilamentAnnouncements\Enums\AnnouncementType;
 use Rohanadhikari\FilamentAnnouncements\Enums\Driver;
+use Rohanadhikari\FilamentAnnouncements\Enums\Layout;
 use Rohanadhikari\FilamentAnnouncements\Enums\Priority;
 use Rohanadhikari\FilamentAnnouncements\Enums\ShowStrategy;
 use Rohanadhikari\FilamentAnnouncements\Enums\Status;
+use Rohanadhikari\FilamentAnnouncements\Enums\Theme;
 
 /**
  * @property int $id
@@ -42,6 +45,11 @@ use Rohanadhikari\FilamentAnnouncements\Enums\Status;
  * @property Driver $driver
  * @property string|null $icon
  * @property string|null $color
+ * @property Theme|null $theme
+ * @property Layout|null $layout
+ * @property Animation|null $animation
+ * @property string|null $position
+ * @property array<int, array{type: string, value: string|null, id: int|null, exclude: bool}>|null $audience
  * @property bool $is_sticky
  * @property bool $is_dismissible
  * @property Carbon|null $publish_at
@@ -49,6 +57,7 @@ use Rohanadhikari\FilamentAnnouncements\Enums\Status;
  * @property string|null $timezone
  * @property ShowStrategy $show_strategy
  * @property string|null $min_version
+ * @property string|null $version
  * @property string|null $panel_id
  * @property string|null $tenant_type
  * @property int|null $tenant_id
@@ -90,6 +99,11 @@ final class Announcement extends Model
         'driver',
         'icon',
         'color',
+        'theme',
+        'layout',
+        'animation',
+        'position',
+        'audience',
         'is_sticky',
         'is_dismissible',
         'publish_at',
@@ -97,6 +111,7 @@ final class Announcement extends Model
         'timezone',
         'show_strategy',
         'min_version',
+        'version',
         'panel_id',
         'tenant_type',
         'tenant_id',
@@ -105,56 +120,6 @@ final class Announcement extends Model
         'published_by',
         'meta',
     ];
-
-    /**
-     * @return array<string, string>
-     */
-    protected function casts(): array
-    {
-        return [
-            'type' => AnnouncementType::class,
-            'priority' => Priority::class,
-            'priority_weight' => 'integer',
-            'status' => Status::class,
-            'content' => 'array',
-            'driver' => Driver::class,
-            'is_sticky' => 'boolean',
-            'is_dismissible' => 'boolean',
-            'publish_at' => 'datetime',
-            'expire_at' => 'datetime',
-            'show_strategy' => ShowStrategy::class,
-            'tenant_id' => 'integer',
-            'meta' => 'array',
-        ];
-    }
-
-    /**
-     * Keep priority_weight in lockstep with the priority enum whenever it is
-     * assigned, so callers never have to set both explicitly. Implemented
-     * as a saving hook (rather than an Attribute mutator) so the native
-     * enum cast declared in casts() remains the single source of truth for
-     * reading priority back out.
-     */
-    protected static function booted(): void
-    {
-        static::saving(function (self $model): void {
-            if ($model->priority instanceof Priority) {
-                $model->priority_weight = $model->priority->weight();
-            }
-        });
-    }
-
-    /**
-     * Normalize the slug on write so callers never have to remember to
-     * slugify it themselves. There is no separate cast on this column, so
-     * returning the stored value unchanged on read is correct.
-     */
-    protected function slug(): Attribute
-    {
-        return Attribute::make(
-            set: fn (string $value): string => Str::slug($value),
-        );
-    }
 
     /**
      * @return BelongsTo<AnnouncementTemplate, $this>
@@ -177,7 +142,7 @@ final class Announcement extends Model
      */
     public function creator(): BelongsTo
     {
-        return $this->belongsTo(static::userModelClass(), 'created_by');
+        return $this->belongsTo(self::userModelClass(), 'created_by');
     }
 
     /**
@@ -185,7 +150,7 @@ final class Announcement extends Model
      */
     public function updater(): BelongsTo
     {
-        return $this->belongsTo(static::userModelClass(), 'updated_by');
+        return $this->belongsTo(self::userModelClass(), 'updated_by');
     }
 
     /**
@@ -193,6 +158,49 @@ final class Announcement extends Model
      */
     public function publisher(): BelongsTo
     {
-        return $this->belongsTo(static::userModelClass(), 'published_by');
+        return $this->belongsTo(self::userModelClass(), 'published_by');
+    }
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'type' => AnnouncementType::class,
+            'priority' => Priority::class,
+            'priority_weight' => 'integer',
+            'status' => Status::class,
+            'content' => 'array',
+            'driver' => Driver::class,
+            'theme' => Theme::class,
+            'layout' => Layout::class,
+            'animation' => Animation::class,
+            'is_sticky' => 'boolean',
+            'is_dismissible' => 'boolean',
+            'publish_at' => 'datetime',
+            'expire_at' => 'datetime',
+            'show_strategy' => ShowStrategy::class,
+            'tenant_id' => 'integer',
+            'meta' => 'array',
+            'audience' => 'array',
+        ];
+    }
+
+    protected static function booted(): void
+    {
+        self::saving(function (self $model): void {
+            if ($model->priority instanceof Priority) {
+                $model->priority_weight = $model->priority->weight();
+            }
+        });
+    }
+
+
+    protected function slug(): Attribute
+    {
+        return Attribute::make(
+            set: fn(string $value): string => Str::slug($value),
+        );
     }
 }

@@ -8,7 +8,6 @@ use Rohanadhikari\FilamentAnnouncements\Contracts\DisplayDriverContract;
 use Rohanadhikari\FilamentAnnouncements\Drivers\Concerns\RendersAnnouncement;
 use Rohanadhikari\FilamentAnnouncements\Enums\Driver;
 use Rohanadhikari\FilamentAnnouncements\Enums\Theme;
-use Rohanadhikari\FilamentAnnouncements\Livewire\AnnouncementTimeline;
 
 final class TimelineDriver implements DisplayDriverContract
 {
@@ -26,7 +25,8 @@ final class TimelineDriver implements DisplayDriverContract
 
     public function component(): ?string
     {
-        return AnnouncementTimeline::class;
+        // A Livewire 4 multi-file component tag name — see BannerDriver.
+        return 'filament-announcements::announcement-timeline';
     }
 
     public function supportsMultiple(): bool

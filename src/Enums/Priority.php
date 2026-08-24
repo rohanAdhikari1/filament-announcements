@@ -51,11 +51,6 @@ enum Priority: string implements HasColor, HasIcon, HasLabel
         };
     }
 
-    /**
-     * Denormalized numeric weight persisted to announcements.priority_weight
-     * so the render pipeline can ORDER BY it directly instead of needing a
-     * CASE expression on every query.
-     */
     public function weight(): int
     {
         return match ($this) {

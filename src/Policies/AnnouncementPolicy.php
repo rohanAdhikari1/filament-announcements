@@ -66,17 +66,21 @@ final class AnnouncementPolicy
     }
 
     /**
-     * Custom ability backing the table/page "Publish" action.
+     * Custom ability backing the table/page "Publish" action. $announcement
+     * is null when Filament checks the bulk action's own authorization,
+     * which runs before any records are selected.
      */
-    public function publish(Model $user, Announcement $announcement): bool
+    public function publish(Model $user, ?Announcement $announcement = null): bool
     {
         return true;
     }
 
     /**
-     * Custom ability backing the table/page "Archive" action.
+     * Custom ability backing the table/page "Archive" action. $announcement
+     * is null when Filament checks the bulk action's own authorization,
+     * which runs before any records are selected.
      */
-    public function archive(Model $user, Announcement $announcement): bool
+    public function archive(Model $user, ?Announcement $announcement = null): bool
     {
         return true;
     }

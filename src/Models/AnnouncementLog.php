@@ -26,11 +26,6 @@ final class AnnouncementLog extends Model
 
     protected $table = 'announcement_logs';
 
-    /**
-     * This table carries created_at only (an immutable audit trail has no
-     * "updated" state), so Eloquent's automatic updated_at management is
-     * disabled while created_at continues to be set automatically.
-     */
     const UPDATED_AT = null;
 
     /**

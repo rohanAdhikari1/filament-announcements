@@ -14,14 +14,6 @@ use Rohanadhikari\FilamentAnnouncements\Events\AnnouncementSeen;
 use Rohanadhikari\FilamentAnnouncements\Models\Announcement;
 use Rohanadhikari\FilamentAnnouncements\Models\AnnouncementAction;
 
-/**
- * The public entry point a controller or Livewire component calls to
- * record an interaction. Deliberately thin: it only fires the matching
- * event and never touches the database itself — persistence lives behind
- * TrackingRepositoryContract, invoked by each event's Listener. This
- * keeps "something happened" (the event) and "how we store that" (the
- * repository) as two independently swappable concerns.
- */
 final class TrackingService
 {
     public function __construct(

@@ -28,11 +28,6 @@ final class AnnouncementActionEvent extends Model
 
     protected $table = 'announcement_action_events';
 
-    /**
-     * Append-only log with a single occurred_at column — no created_at or
-     * updated_at columns exist, so automatic timestamp management is
-     * disabled entirely, same as AnnouncementView.
-     */
     public $timestamps = false;
 
     /**

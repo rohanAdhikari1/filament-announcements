@@ -7,6 +7,7 @@ namespace Rohanadhikari\FilamentAnnouncements\Builders;
 use BackedEnum;
 use Closure;
 use Illuminate\Support\Traits\Macroable;
+use Rohanadhikari\FilamentAnnouncements\Actions\CreateAnnouncementAction;
 use Rohanadhikari\FilamentAnnouncements\Data\ActionData;
 use Rohanadhikari\FilamentAnnouncements\Data\AnnouncementData;
 use Rohanadhikari\FilamentAnnouncements\Data\AudienceRuleData;
@@ -15,54 +16,45 @@ use Rohanadhikari\FilamentAnnouncements\Enums\Animation;
 use Rohanadhikari\FilamentAnnouncements\Enums\AnnouncementType;
 use Rohanadhikari\FilamentAnnouncements\Enums\Driver;
 use Rohanadhikari\FilamentAnnouncements\Enums\Layout;
-use Rohanadhikari\FilamentAnnouncements\Enums\Position;
 use Rohanadhikari\FilamentAnnouncements\Enums\Priority;
+use Rohanadhikari\FilamentAnnouncements\Enums\RenderPosition;
 use Rohanadhikari\FilamentAnnouncements\Enums\Theme;
+use Rohanadhikari\FilamentAnnouncements\Models\Announcement;
 
-/**
- * Immutable, fluent Builder for constructing an AnnouncementData Product.
- *
- * Every method returns a new instance — nothing is ever mutated in place —
- * so a partially-configured builder can be safely branched, reused, or
- * passed around without one caller's chain affecting another's. This class
- * performs no I/O and touches no database; persisting the resulting
- * AnnouncementData is a separate concern (an Action/Repository) left to a
- * later phase.
- */
-final readonly class AnnouncementBuilder
+final class AnnouncementBuilder
 {
     use Macroable;
 
     /**
-     * @param  array<string, mixed>|null  $content
-     * @param  array<int, AudienceRuleData>  $audienceRules
-     * @param  array<int, ActionData>  $actions
+     * @param array<string, mixed>|null $content
+     * @param array<int, AudienceRuleData> $audienceRules
+     * @param array<int, ActionData> $actions
      */
     private function __construct(
-        private ?string $title = null,
-        private ?string $description = null,
-        private ?array $content = null,
-        private ?string $slug = null,
-        private ?AnnouncementType $type = null,
-        private ?Priority $priority = null,
-        private ?string $color = null,
-        private ?string $icon = null,
-        private ?Driver $driver = null,
-        private ?Theme $theme = null,
-        private ?Layout $layout = null,
-        private ?Animation $animation = null,
-        private ?Position $position = null,
-        private bool $isSticky = false,
-        private bool $isDismissible = true,
-        private ?ScheduleData $schedule = null,
-        private array $audienceRules = [],
-        private Closure|bool|null $visibilityCondition = null,
-        private array $actions = [],
-        private bool $trackViews = false,
-        private bool $trackReads = false,
-        private bool $trackDismissals = false,
-        private bool $trackClicks = false,
-        private bool $trackReadingTime = false,
+        private readonly ?string $title = null,
+        private readonly ?string $description = null,
+        private readonly ?array $content = null,
+        private readonly ?string $slug = null,
+        private readonly ?AnnouncementType $type = null,
+        private readonly ?Priority $priority = null,
+        private readonly ?string $color = null,
+        private readonly ?string $icon = null,
+        private readonly ?Driver $driver = null,
+        private readonly ?Theme $theme = null,
+        private readonly ?Layout $layout = null,
+        private readonly ?Animation $animation = null,
+        private readonly ?string $position = null,
+        private readonly bool $isSticky = false,
+        private readonly bool $isDismissible = true,
+        private readonly ?ScheduleData $schedule = null,
+        private readonly array $audienceRules = [],
+        private readonly Closure|bool|null $visibilityCondition = null,
+        private readonly array $actions = [],
+        private readonly bool $trackViews = false,
+        private readonly bool $trackReads = false,
+        private readonly bool $trackDismissals = false,
+        private readonly bool $trackClicks = false,
+        private readonly bool $trackReadingTime = false,
     ) {}
 
     public static function make(?string $slug = null): self
@@ -85,7 +77,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  array<string, mixed>  $content
+     * @param array<string, mixed> $content
      */
     public function content(array $content): self
     {
@@ -223,16 +215,6 @@ final readonly class AnnouncementBuilder
         return $this->driver(Driver::Banner);
     }
 
-    public function topBar(): self
-    {
-        return $this->driver(Driver::TopBar);
-    }
-
-    public function bottomBar(): self
-    {
-        return $this->driver(Driver::BottomBar);
-    }
-
     public function toast(): self
     {
         return $this->driver(Driver::Toast);
@@ -302,9 +284,9 @@ final readonly class AnnouncementBuilder
         return $this->with(['animation' => self::resolveEnum(Animation::class, $animation)]);
     }
 
-    public function position(Position|string $position): self
+    public function position(RenderPosition|string $position): self
     {
-        return $this->with(['position' => self::resolveEnum(Position::class, $position)]);
+        return $this->with(['position' => $position instanceof RenderPosition ? $position->value : $position]);
     }
 
     // ------------------------------------------------------------------
@@ -326,7 +308,7 @@ final readonly class AnnouncementBuilder
     // ------------------------------------------------------------------
 
     /**
-     * @param  Closure(ScheduleBuilder): ScheduleBuilder  $callback
+     * @param Closure(ScheduleBuilder): ScheduleBuilder $callback
      */
     public function schedule(Closure $callback): self
     {
@@ -340,7 +322,7 @@ final readonly class AnnouncementBuilder
     // ------------------------------------------------------------------
 
     /**
-     * @param  Closure(AudienceBuilder): AudienceBuilder  $callback
+     * @param Closure(AudienceBuilder): AudienceBuilder $callback
      */
     public function audience(Closure $callback): self
     {
@@ -350,14 +332,14 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  Closure(AudienceBuilder): AudienceBuilder  $callback
+     * @param Closure(AudienceBuilder): AudienceBuilder $callback
      */
     public function exclude(Closure $callback): self
     {
         $result = $callback(AudienceBuilder::make());
 
         $excluded = array_map(
-            fn (AudienceRuleData $rule): AudienceRuleData => new AudienceRuleData(
+            fn(AudienceRuleData $rule): AudienceRuleData => new AudienceRuleData(
                 targetType: $rule->targetType,
                 targetValue: $rule->targetValue,
                 targetId: $rule->targetId,
@@ -370,7 +352,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  array<int, int|string>  $ids
+     * @param array<int, int|string> $ids
      */
     public function users(array $ids): self
     {
@@ -378,7 +360,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  array<int, string>  $roles
+     * @param array<int, string> $roles
      */
     public function roles(array $roles): self
     {
@@ -386,7 +368,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  array<int, string>  $permissions
+     * @param array<int, string> $permissions
      */
     public function permissions(array $permissions): self
     {
@@ -394,7 +376,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  array<int, int|string>  $tenants
+     * @param array<int, int|string> $tenants
      */
     public function tenants(array $tenants): self
     {
@@ -402,7 +384,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  array<int, string>  $panels
+     * @param array<int, string> $panels
      */
     public function panels(array $panels): self
     {
@@ -410,7 +392,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  array<int, int|string>  $teams
+     * @param array<int, int|string> $teams
      */
     public function teams(array $teams): self
     {
@@ -418,7 +400,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  array<int, int|string>  $organizations
+     * @param array<int, int|string> $organizations
      */
     public function organizations(array $organizations): self
     {
@@ -431,7 +413,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  string|array<int, string>  $environment
+     * @param string|array<int, string> $environment
      */
     public function environment(string|array $environment): self
     {
@@ -439,7 +421,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  string|array<int, string>  $locale
+     * @param string|array<int, string> $locale
      */
     public function locale(string|array $locale): self
     {
@@ -447,7 +429,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  string|array<int, string>  $country
+     * @param string|array<int, string> $country
      */
     public function country(string|array $country): self
     {
@@ -455,7 +437,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  string|array<int, string>  $timezone
+     * @param string|array<int, string> $timezone
      */
     public function timezone(string|array $timezone): self
     {
@@ -481,7 +463,7 @@ final readonly class AnnouncementBuilder
     // ------------------------------------------------------------------
 
     /**
-     * @param  Closure(ActionBuilder): ActionBuilder  $callback
+     * @param Closure(ActionBuilder): ActionBuilder $callback
      */
     public function actions(Closure $callback): self
     {
@@ -546,8 +528,13 @@ final readonly class AnnouncementBuilder
         return new AnnouncementData(...get_object_vars($this));
     }
 
+    public function save(): Announcement
+    {
+        return app(CreateAnnouncementAction::class)->handle($this->build());
+    }
+
     /**
-     * @param  array<int, AudienceRuleData>  $newRules
+     * @param array<int, AudienceRuleData> $newRules
      */
     private function appendAudienceRules(array $newRules): self
     {
@@ -557,8 +544,9 @@ final readonly class AnnouncementBuilder
     /**
      * @template T of BackedEnum
      *
-     * @param  class-string<T>  $enumClass
-     * @param  T|string  $value
+     * @param class-string<T> $enumClass
+     * @param T|string $value
+     *
      * @return T
      */
     private static function resolveEnum(string $enumClass, BackedEnum|string $value): BackedEnum
@@ -567,7 +555,7 @@ final readonly class AnnouncementBuilder
     }
 
     /**
-     * @param  array<string, mixed>  $changes
+     * @param array<string, mixed> $changes
      */
     private function with(array $changes): self
     {

@@ -4,7 +4,6 @@ declare(strict_types=1);
 
 use Rohanadhikari\FilamentAnnouncements\Builders\AnnouncementBuilder as Announcement;
 use Rohanadhikari\FilamentAnnouncements\Enums\Priority;
-use Rohanadhikari\FilamentAnnouncements\Enums\Status;
 
 it('is immutable across branches from a shared parent', function () {
     $base = Announcement::make()->title('Base');
@@ -48,4 +47,11 @@ it('marks only rules added inside exclude() as exclusions', function () {
 
     expect($byExclusion['included'])->toHaveCount(1)
         ->and($byExclusion['excluded'])->toHaveCount(1);
+});
+
+it('persists a real Announcement via save(), unlike build() which stays in-memory', function () {
+    $saved = Announcement::make('builder-save-terminal')->title('Persisted')->modal()->save();
+
+    expect($saved)->toBeInstanceOf(Rohanadhikari\FilamentAnnouncements\Models\Announcement::class)
+        ->and(Rohanadhikari\FilamentAnnouncements\Models\Announcement::whereSlug('builder-save-terminal')->exists())->toBeTrue();
 });

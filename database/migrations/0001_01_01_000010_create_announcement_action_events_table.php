@@ -16,9 +16,6 @@ return new class extends Migration
             $table->foreignId('announcement_id')
                 ->constrained('announcements')
                 ->cascadeOnDelete();
-
-            // Nullable + nullOnDelete: the event should outlive the action
-            // definition it referred to if that action is later removed.
             $table->foreignId('action_id')
                 ->nullable()
                 ->constrained('announcement_actions')
@@ -31,12 +28,6 @@ return new class extends Migration
 
             $table->string('session_id')->nullable();
 
-            // clicked, accepted, rejected. Deliberately append-only (no
-            // unique constraint) — unlike reads/dismissals, which are a
-            // one-time state per recipient, a recipient may legitimately
-            // click the same action more than once (e.g. re-downloading
-            // a file), and a single announcement can carry several
-            // distinct accept/reject-type actions.
             $table->string('event_type');
 
             $table->json('context')->nullable();

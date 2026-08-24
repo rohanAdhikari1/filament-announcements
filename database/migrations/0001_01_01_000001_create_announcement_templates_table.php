@@ -22,8 +22,6 @@ return new class extends Migration
             $table->string('priority')->nullable();
             $table->string('driver')->nullable();
 
-            // Reusable seed payload (title/description/content/appearance
-            // defaults) applied by the builder's ->template() method.
             $table->json('content')->nullable();
 
             $table->boolean('is_active')->default(true);

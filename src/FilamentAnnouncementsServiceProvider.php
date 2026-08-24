@@ -5,11 +5,12 @@ declare(strict_types=1);
 namespace Rohanadhikari\FilamentAnnouncements;
 
 use Closure;
+use Filament\Support\Assets\Css;
+use Filament\Support\Facades\FilamentAsset;
 use Illuminate\Console\Scheduling\Schedule;
 use Illuminate\Contracts\Config\Repository as ConfigRepository;
 use Illuminate\Contracts\Container\Container;
 use Illuminate\Contracts\Events\Dispatcher as EventDispatcher;
-use Illuminate\Pipeline\Pipeline;
 use Livewire\Livewire;
 use Rohanadhikari\FilamentAnnouncements\Audience\AudienceResolver;
 use Rohanadhikari\FilamentAnnouncements\Audience\Strategies\DefaultStrategies;
@@ -32,6 +33,7 @@ use Rohanadhikari\FilamentAnnouncements\Events\AnnouncementRead;
 use Rohanadhikari\FilamentAnnouncements\Events\AnnouncementRejected;
 use Rohanadhikari\FilamentAnnouncements\Events\AnnouncementSeen;
 use Rohanadhikari\FilamentAnnouncements\Events\AnnouncementUpdated;
+use Rohanadhikari\FilamentAnnouncements\Listeners\FlushAnnouncementCache;
 use Rohanadhikari\FilamentAnnouncements\Listeners\LogAnnouncementCreated;
 use Rohanadhikari\FilamentAnnouncements\Listeners\LogAnnouncementDeleted;
 use Rohanadhikari\FilamentAnnouncements\Listeners\LogAnnouncementExpired;
@@ -45,22 +47,21 @@ use Rohanadhikari\FilamentAnnouncements\Listeners\RecordAnnouncementRejection;
 use Rohanadhikari\FilamentAnnouncements\Listeners\RecordAnnouncementView;
 use Rohanadhikari\FilamentAnnouncements\Managers\ActionManager;
 use Rohanadhikari\FilamentAnnouncements\Managers\AudienceResolverManager;
-use Rohanadhikari\FilamentAnnouncements\Managers\ChannelManager;
 use Rohanadhikari\FilamentAnnouncements\Managers\DriverManager;
 use Rohanadhikari\FilamentAnnouncements\Managers\DriverRegistry;
 use Rohanadhikari\FilamentAnnouncements\Managers\DriverResolver;
+use Rohanadhikari\FilamentAnnouncements\Managers\RenderPositionManager;
 use Rohanadhikari\FilamentAnnouncements\Managers\ThemeManager;
 use Rohanadhikari\FilamentAnnouncements\Managers\ThemeRegistry;
 use Rohanadhikari\FilamentAnnouncements\Managers\ThemeRenderer;
 use Rohanadhikari\FilamentAnnouncements\Managers\VisibilityConditionManager;
-use Rohanadhikari\FilamentAnnouncements\Notifications\Channels\DefaultChannels;
 use Rohanadhikari\FilamentAnnouncements\Pipeline\AnnouncementRenderPipeline;
+use Rohanadhikari\FilamentAnnouncements\RenderPositions\DefaultRenderPositions;
 use Rohanadhikari\FilamentAnnouncements\Repositories\EloquentTrackingRepository;
 use Rohanadhikari\FilamentAnnouncements\Scheduling\ExpireScheduler;
 use Rohanadhikari\FilamentAnnouncements\Scheduling\PublishScheduler;
 use Rohanadhikari\FilamentAnnouncements\Scheduling\RecurrenceCalculator;
 use Rohanadhikari\FilamentAnnouncements\Scheduling\ShowStrategyEvaluator;
-use Rohanadhikari\FilamentAnnouncements\Services\NotificationService;
 use Rohanadhikari\FilamentAnnouncements\Services\TrackingService;
 use Rohanadhikari\FilamentAnnouncements\Themes\DefaultThemes;
 use Rohanadhikari\FilamentAnnouncements\Themes\ThemeDiscovery;
@@ -78,10 +79,12 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
         $package
             ->name(self::NAME)
             ->hasConfigFile()
+            ->discoversMigrations()
+            ->runsMigrations()
             ->hasViews()
             ->hasTranslations()
-            ->hasAssets()
-            ->hasRoute('web')
+            // ->hasAssets()
+            // ->hasRoute('web')
             ->hasCommands([
                 PublishScheduledAnnouncements::class,
                 ExpireAnnouncements::class,
@@ -91,8 +94,7 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
     public function packageRegistered(): void
     {
         $this->app->singleton(DriverRegistry::class, function (): DriverRegistry {
-            $registry = new DriverRegistry();
-
+            $registry = new DriverRegistry;
             DefaultDrivers::register($registry);
 
             return $registry;
@@ -116,7 +118,7 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
         );
 
         $this->app->singleton(ThemeRegistry::class, function (): ThemeRegistry {
-            $registry = new ThemeRegistry();
+            $registry = new ThemeRegistry;
 
             DefaultThemes::register($registry);
 
@@ -132,7 +134,15 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
             ),
         );
 
-        $this->app->singleton(ThemeRenderer::class, static fn (): ThemeRenderer => new ThemeRenderer());
+        $this->app->singleton(ThemeRenderer::class, static fn (): ThemeRenderer => new ThemeRenderer);
+
+        $this->app->singleton(RenderPositionManager::class, function (Container $app): RenderPositionManager {
+            $manager = new RenderPositionManager($app);
+
+            DefaultRenderPositions::register($manager);
+
+            return $manager;
+        });
 
         $this->app->singleton(AudienceResolverManager::class, function (Container $app): AudienceResolverManager {
             $manager = new AudienceResolverManager($app);
@@ -142,15 +152,11 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
             return $manager;
         });
 
-        // Deliberately not a singleton: AudienceResolver wraps a fresh
-        // Illuminate\Pipeline\Pipeline per resolution, avoiding any shared
-        // in-flight state if a CallbackStrategy were to trigger a nested
-        // resolution recursively.
         $this->app->bind(AudienceResolverContract::class, AudienceResolver::class);
 
         $this->app->singleton(
             RecurrenceCalculatorContract::class,
-            static fn (): RecurrenceCalculator => new RecurrenceCalculator(),
+            static fn (): RecurrenceCalculator => new RecurrenceCalculator,
         );
 
         $this->app->singleton(
@@ -192,31 +198,22 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
         // Illuminate\Pipeline\Pipeline per render() call.
         $this->app->bind(RenderPipelineContract::class, AnnouncementRenderPipeline::class);
 
-        $this->app->singleton(ChannelManager::class, function (Container $app): ChannelManager {
-            $manager = new ChannelManager($app);
-
-            DefaultChannels::register($manager);
-
-            return $manager;
-        });
-
         $this->app->singleton(ActionManager::class, fn (Container $app): ActionManager => new ActionManager($app));
-
-        $this->app->bind(NotificationService::class);
     }
 
     public function packageBooted(): void
     {
         $this->registerConfiguredDrivers();
+        $this->registerConfiguredRenderPositions();
         $this->registerConfiguredThemes();
         $this->discoverThemes();
         $this->registerConfiguredStrategies();
         $this->registerConfiguredVisibilityConditions();
-        $this->registerConfiguredChannels();
         $this->scheduleCommands();
         $this->registerTrackingListeners();
         $this->registerLifecycleListeners();
         $this->registerLivewireComponents();
+        $this->registerAssets();
     }
 
     /**
@@ -233,6 +230,27 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
         $customDrivers = $this->app->make('config')->get('filament-announcements.drivers', []);
 
         foreach ($customDrivers as $key => $resolver) {
+            $manager->extend(
+                $key,
+                $resolver instanceof Closure ? $resolver : fn (Container $app) => $app->make($resolver),
+            );
+        }
+    }
+
+    /**
+     * Wires config('filament-announcements.render_positions') into the
+     * RenderPositionManager, the same way registerConfiguredDrivers()
+     * does for drivers.
+     */
+    private function registerConfiguredRenderPositions(): void
+    {
+        /** @var RenderPositionManager $manager */
+        $manager = $this->app->make(RenderPositionManager::class);
+
+        /** @var array<string, Closure|class-string> $customPositions */
+        $customPositions = $this->app->make('config')->get('filament-announcements.render_positions', []);
+
+        foreach ($customPositions as $key => $resolver) {
             $manager->extend(
                 $key,
                 $resolver instanceof Closure ? $resolver : fn (Container $app) => $app->make($resolver),
@@ -269,7 +287,7 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
         /** @var array{enabled?: bool, paths?: array<int, string>, namespace?: string} $discovery */
         $discovery = $this->app->make('config')->get('filament-announcements.theme_discovery', []);
 
-        if (! ($discovery['enabled'] ?? false)) {
+        if (!($discovery['enabled'] ?? false)) {
             return;
         }
 
@@ -325,29 +343,6 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
     }
 
     /**
-     * Wires config('filament-announcements.channels.register') into the
-     * ChannelManager, the same way registerConfiguredDrivers() does for
-     * drivers. Nested under 'register' rather than living directly under
-     * 'channels' since that top-level key also carries channel-specific
-     * settings (slack_webhook_url, webhook_url).
-     */
-    private function registerConfiguredChannels(): void
-    {
-        /** @var ChannelManager $manager */
-        $manager = $this->app->make(ChannelManager::class);
-
-        /** @var array<string, Closure|class-string> $customChannels */
-        $customChannels = $this->app->make('config')->get('filament-announcements.channels.register', []);
-
-        foreach ($customChannels as $key => $resolver) {
-            $manager->extend(
-                $key,
-                $resolver instanceof Closure ? $resolver : fn (Container $app) => $app->make($resolver),
-            );
-        }
-    }
-
-    /**
      * Cron integration: registers the publish/expire commands on the host
      * application's own schedule (the same Schedule instance driving its
      * `php artisan schedule:run`), so no separate cron entry is needed.
@@ -357,7 +352,7 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
      */
     private function scheduleCommands(): void
     {
-        if (! $this->app->runningInConsole()) {
+        if (!$this->app->runningInConsole()) {
             return;
         }
 
@@ -415,24 +410,56 @@ final class FilamentAnnouncementsServiceProvider extends PackageServiceProvider
         $events->listen(AnnouncementExpired::class, LogAnnouncementExpired::class);
         $events->listen(AnnouncementDeleted::class, LogAnnouncementDeleted::class);
         $events->listen(AnnouncementUpdated::class, LogAnnouncementUpdated::class);
+
+        $events->listen(AnnouncementCreated::class, FlushAnnouncementCache::class);
+        $events->listen(AnnouncementPublished::class, FlushAnnouncementCache::class);
+        $events->listen(AnnouncementExpired::class, FlushAnnouncementCache::class);
+        $events->listen(AnnouncementDeleted::class, FlushAnnouncementCache::class);
+        $events->listen(AnnouncementUpdated::class, FlushAnnouncementCache::class);
     }
 
     /**
      * Registers this package's Livewire components under the
      * `filament-announcements::` tag namespace (e.g.
-     * `<livewire:filament-announcements::announcement-feed />`), using
-     * Livewire v4's addNamespace() — verified against the current
-     * livewire.laravel.com/docs/4.x/packages docs rather than assumed
-     * from Livewire 3 knowledge, since the class-based package
-     * registration API changed between major versions.
+     * `<livewire:filament-announcements::announcement-modal />`) as
+     * genuine Livewire 4 multi-file components — a `viewPath`-only
+     * registration, deliberately without `classNamespace`/`classPath`:
+     * passing those would make Finder::resolveClassComponentClassName()
+     * short-circuit *before* MFC folder discovery ever runs (it checks
+     * classNamespaces[$namespace] first and returns unconditionally once
+     * a namespace prefix is present), so a plain, autoloaded PSR-4 class
+     * would silently take priority over the sibling `{name}/{name}.php`
+     * anonymous-class file every time. Each component now lives entirely
+     * under resources/views/livewire/{name}/{name}.php +
+     * {name}/{name}.blade.php — there is no more src/Livewire/*.php.
      */
     private function registerLivewireComponents(): void
     {
         Livewire::addNamespace(
             namespace: self::NAME,
-            classNamespace: 'Rohanadhikari\\FilamentAnnouncements\\Livewire',
-            classPath: __DIR__ . '/Livewire',
-            classViewPath: __DIR__ . '/../resources/views/livewire',
+            viewPath: __DIR__ . '/../resources/views/livewire',
         );
+    }
+
+    /**
+     * Registers the package's prebuilt, dependency-free CSS (see
+     * resources/dist/filament-announcements.css) so every surface is
+     * styled with zero consumer setup — no need for the host app's
+     * Tailwind config to scan this package's vendor blade files (which
+     * almost nothing does by default, silently leaving the UI
+     * unstyled). Skippable via
+     * config('filament-announcements.assets.auto_css', true) for an app
+     * that would rather @import the same published file into its own
+     * custom panel theme instead.
+     */
+    private function registerAssets(): void
+    {
+        if (!$this->app->make('config')->get('filament-announcements.assets.auto_css', true)) {
+            return;
+        }
+
+        FilamentAsset::register([
+            Css::make('filament-announcements-styles', __DIR__ . '/../resources/dist/filament-announcements.css'),
+        ], package: self::NAME);
     }
 }

@@ -20,12 +20,8 @@ return new class extends Migration
             $table->string('label');
             $table->string('url', 2048)->nullable();
 
-            // visit_url, dismiss, accept, reject, download,
-            // livewire_action, filament_action, custom.
             $table->string('action_type');
 
-            // Class@method / action-class reference for livewire_action,
-            // filament_action, and custom action types.
             $table->string('handler')->nullable();
 
             $table->string('color')->nullable();

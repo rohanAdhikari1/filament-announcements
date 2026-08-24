@@ -19,8 +19,6 @@ final class VisibilityResolver implements VisibilityResolverContract
     {
         $rules = $this->rulesFor($announcement);
 
-        // No conditions configured at all: open, matching the audience
-        // system's "no rules means everyone" default.
         if ($rules === []) {
             return true;
         }
@@ -46,7 +44,7 @@ final class VisibilityResolver implements VisibilityResolverContract
         }
 
         return array_map(
-            static fn (array $rule): VisibilityConditionRule => VisibilityConditionRule::fromArray($rule),
+            static fn(array $rule): VisibilityConditionRule => VisibilityConditionRule::fromArray($rule),
             $data,
         );
     }

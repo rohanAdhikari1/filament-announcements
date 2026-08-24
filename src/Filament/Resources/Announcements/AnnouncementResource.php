@@ -15,7 +15,6 @@ use Rohanadhikari\FilamentAnnouncements\Filament\Resources\Announcements\Pages\L
 use Rohanadhikari\FilamentAnnouncements\Filament\Resources\Announcements\Pages\ViewAnnouncement;
 use Rohanadhikari\FilamentAnnouncements\Filament\Resources\Announcements\RelationManagers\ActionsRelationManager;
 use Rohanadhikari\FilamentAnnouncements\Filament\Resources\Announcements\RelationManagers\AttachmentsRelationManager;
-use Rohanadhikari\FilamentAnnouncements\Filament\Resources\Announcements\RelationManagers\TargetsRelationManager;
 use Rohanadhikari\FilamentAnnouncements\Filament\Resources\Announcements\Schemas\AnnouncementForm;
 use Rohanadhikari\FilamentAnnouncements\Filament\Resources\Announcements\Schemas\AnnouncementInfolist;
 use Rohanadhikari\FilamentAnnouncements\Filament\Resources\Announcements\Tables\AnnouncementsTable;
@@ -53,7 +52,6 @@ class AnnouncementResource extends Resource
     public static function getRelations(): array
     {
         return [
-            TargetsRelationManager::class,
             ActionsRelationManager::class,
             AttachmentsRelationManager::class,
         ];
